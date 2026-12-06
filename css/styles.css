@@ -1563,8 +1563,6 @@ h1 { font-size: clamp(3.5rem, 10vw, 6.5rem); letter-spacing: -.06em; line-height
 .post-excerpt { line-height: 1.8; }
 .post-content { max-width: 780px; margin-inline: auto; }
 .pdf-metadata { background: var(--surface-card); box-shadow: none; border: 1px solid var(--border-card); }
-.catalog-notice { margin-top: 24px; color: var(--text-muted); }
-.catalog-notice a { color: var(--accent-sage-light); }
 :focus-visible { outline: 2px solid var(--accent-sage-light); outline-offset: 5px; }
 @media (max-width: 600px) {
     .app-nav { top: 14px; width: calc(100% - 28px); }
@@ -1705,7 +1703,13 @@ body { isolation: isolate; }
 .full-bash .terminal-toggle .icon-collapse{display:block;}
 @media(max-width:600px){
     .activity-terminal,.activity-terminal.full-bash{inset:auto 12px max(8px, env(safe-area-inset-bottom)) auto;width:calc(100% - 24px);}
-    .activity-terminal{height:158px;}
+    #main-content, .route-home #main-content { padding-bottom:32px; }
+    .activity-terminal:not(.full-bash) {
+        position:relative;
+        inset:auto;
+        height:158px;
+        margin:0 12px max(12px, env(safe-area-inset-bottom));
+    }
     .activity-terminal.full-bash{height:calc(100dvh - 100px);}
     .activity-terminal .terminal-toggle{min-width:44px;min-height:44px;}
 }

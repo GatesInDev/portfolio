@@ -1,203 +1,49 @@
-# CLAUDE.md — Agent Driven Design
+# Portfolio development guide
 
-## Project Identity
+## Architecture
 
-**Name:** static-portfolio  
-**Owner:** Vitor Altmann (`@GatesInDev`)  
-**Contact:** contato@vitoraltmann.dev  
-**Purpose:** Personal developer portfolio — showcases projects, skills, and contact info.  
-**Stack:** Pure vanilla JS/HTML5/CSS3. Zero dependencies. Zero build step.
+This is Vitor Altmann's static portfolio. Preserve vanilla HTML, CSS, and JavaScript modules. There is no application build step or backend. Node.js and jsdom are development dependencies for tests, not browser runtime dependencies.
 
----
+- `index.html`: navigation, view templates, and metadata.
+- `css/styles.css`: shared styles, theme tokens, and responsive layouts.
+- `js/app.js`: hash routing, view rendering, carousel, and lightbox.
+- `js/data.js`: curated projects and merging of the local synchronized catalog.
+- `js/github-projects.json`: generated project metadata and READMEs.
+- `js/posts.js`: local article metadata, ordered newest first.
+- `js/readme.js`: sanitized Markdown rendering using vendored libraries.
+- `js/kernel-background.js`, `js/kernel-source.js`: Canvas backdrop and attributed Linux source excerpt.
+- `js/kernel-scene.js`: optional WebGL backdrop using a pinned Three.js CDN import.
+- `js/terminal.js`: simulated browser terminal; does not execute system commands.
+- `pdfs/`: published research; supplementary documents live in subdirectories.
+- `scripts/sync-projects.py`: GitHub project synchronization, run by GitHub Actions.
 
-## Architecture at a Glance
+Keep changes focused. Reuse existing templates and components, preserve theme variables, and do not introduce a framework or bundler. Use English identifiers and do not add inline code comments. Preserve third-party license notices.
 
-```
-index.html          ← Single entry point; holds all <template> tags
-css/styles.css      ← All styles (1100+ lines); CSS variables–driven theming
-js/
-  app.js            ← SPA router + view renderers + lightbox controller
-  data.js           ← Projects database (source of truth for all content)
-  particles.js      ← Canvas particle background (self-contained class)
-img/
-  POS/              ← Project gallery images (.webp)
-```
+## Routes and content
 
-**One rule:** there is no build tool, no bundler, no package.json, no npm. Do not introduce them unless explicitly asked.
+Supported routes are `#home`, `#projects`, `#project/<id>`, `#articles`, `#article/<id>`, and `#contact`. Preserve the legacy `#blog` and `#post/<id>` aliases. Hash routing works on static hosting without server rewrites.
 
----
+Projects belong in `js/data.js` or the synchronized GitHub catalog. Do not hand-edit generated project metadata; update the source repository manifest or synchronization configuration. Project categories must match the filter buttons in `index.html`.
 
-## Routing
+To publish research, add the PDF and its entry in `js/posts.js` in the same commit. Preserve existing article IDs and URLs. Article metadata must reflect the actual document. Do not invent dates, affiliations, or experimental results. The catalog is local; do not reintroduce per-visit GitHub API discovery. Do not restore removed Angular or Accounting articles.
 
-Client-side hash routing. All navigation is handled in `js/app.js`.
+Do not interpolate untrusted HTML. README content must pass through the existing sanitizer. Maintain keyboard navigation, focus states, responsive layouts, reduced-motion support, and descriptive link labels.
 
-| Hash | View rendered |
-|---|---|
-| `#home` (or empty) | Hero/landing section |
-| `#projects` | Filterable project grid |
-| `#projects/<id>` | Single project detail view |
-| `#contact` | Contact cards |
+## Development and checks
 
-`window.addEventListener('hashchange', ...)` drives all transitions. When adding a new view, follow the existing `renderX()` → `setActiveNav()` → `fadeIn()` pattern.
+Use Node.js 24.15 or newer in the 24 LTS series and Python 3.12 or newer.
 
----
-
-## Data Layer (`js/data.js`)
-
-This is the **single source of truth** for all project content. Shape of each project object:
-
-```js
-{
-  id: 'kebab-case-string',        // used in URL hash: #projects/<id>
-  title: 'string',
-  description: 'short string',    // shown on card
-  fullDescription: 'long string', // shown on detail view
-  tags: ['string'],               // tech tags
-  category: 'dotnet|infra|web|java|linux',  // drives filter buttons
-  image: 'img/path.webp',         // card cover image
-  gallery: ['img/path.webp'],     // detail view gallery (can be empty [])
-  features: ['string'],           // bullet list on detail view
-  repoUrl: 'https://github.com/...',
-  demoUrl: 'https://... | null'
-}
+```sh
+npm ci
+npm test
+python -m unittest discover -s tests -v
+python -m http.server 8000
 ```
 
-**To add a project:** append to the exported array in `data.js`. The grid, filters, and routing all derive from this data automatically — no other file needs editing unless you add a new `category` value.
+The JavaScript checks cover README sanitization and article assets. Open the local site and check affected routes on desktop and mobile. Python checks validate project synchronization. Keep the runtime independent of `node_modules`.
 
-**To add a category:** add the value to the project object AND add a matching filter button in `index.html` inside `#filter-buttons`.
+## Publication
 
----
+The portfolio uses GitHub Pages and the custom domain `vitoraltmann.dev`. Preserve `CNAME`, `.nojekyll`, relative asset URLs, and the existing Pages publication configuration. Vercel references in individual project descriptions concern those projects, not this site's hosting.
 
-## Theming & Design System
-
-All colors and tokens live as CSS variables in `css/styles.css` at the `:root` block:
-
-```css
---sage-green: #747A47;
---amber-gold: #A36A00;
---bg-dark: #0d0d0d;
---surface: #1a1a1a;
---text-primary: #e8e8e0;
---text-secondary: #9a9a8a;
-```
-
-**Aesthetic:** Professional, restrained dark layout with sage green accents, clear typography and accessible focus states. No audio section, particles or fantasy decorations.
-
-**Fonts:**
-- Headings: `Outfit` (Google Fonts — modern, readable)
-- Body: `Outfit` (Google Fonts — modern, readable)
-
-Do not add new color values directly to selectors. Always use or extend the CSS variable set.
-
----
-
-## Key Patterns to Follow
-
-### Adding a new section/page
-1. Create a `<template id="tmpl-yourview">` block in `index.html`
-2. Write `function renderYourView()` in `app.js` that clones the template and inserts into `#app`
-3. Add a hash case in the router switch statement
-4. Add a nav link in `index.html` `<nav>` if needed
-
-### Animations
-- Entry animations use the `fadeUp` keyframe + inline `animation-delay` style
-- Apply `.fade-in` class after inserting content into DOM (triggers CSS transition)
-- Stagger delays: `0.1s`, `0.2s`, `0.3s`, etc.
-
-### Images
-- Format: `.webp` preferred for performance
-- Store project images under `img/<project-id>/`
-- Lightbox is triggered by `[data-gallery]` attribute on `<img>` elements
-
-### Lightbox
-Fully implemented in `app.js`. It reads all `[data-gallery]` images in the current view. No changes needed to use it — just add the `data-gallery` attribute to gallery images.
-
----
-
-## What NOT to Do
-
-- Do not add npm/node_modules/package.json. This is intentionally dependency-free.
-- Do not use `document.write()` or `innerHTML` with unsanitized user input.
-- Do not add framework imports (React, Vue, etc.) unless the project is being explicitly migrated.
-- Do not change the color palette without updating all CSS variable usages.
-- Do not hardcode project data outside `js/data.js`.
-- Do not use `var` — use `const`/`let` (ES6+).
-
----
-
-## Deployment
-
-Static files only. Works on:
-- **Vercel** — zero config, just connect repo
-- **GitHub Pages** — serve from root or `/docs`
-- **Any CDN / S3 bucket** — no server-side logic
-
-There is no build step. What you see in the repo is what gets served.
-
----
-
-## Live Demos Referenced in Data
-
-| Project | URL |
-|---|---|
-| web-dictionary | https://dictionary.vitoraltmann.dev |
-| hyrule-compendium | https://hyrule.vitoraltmann.dev |
-
----
-
-## Accessibility Commitments
-
-- Semantic HTML with `role` attributes where needed
-- ARIA labels on all interactive elements (nav links, buttons, lightbox controls)
-- Keyboard navigation: lightbox supports `←` `→` `Esc`
-- Responsive down to 360px viewport width
-- High-contrast color choices
-
-When adding new interactive elements, maintain these commitments.
-
----
-
-## Responsive Breakpoints
-
-| Breakpoint | Target |
-|---|---|
-| ≤ 768px | Tablet — reduce sizing, 2-col gallery |
-| ≤ 480px | Mobile — single column, scrolling filters |
-| ≤ 360px | Very small — hide decorative icons, reduce padding |
-
----
-
-## Git Conventions
-
-Branch: `master`  
-Commit style from history: `feat: <description>` (conventional commits, lowercase, imperative).
-
----
-
-## Common Agent Tasks
-
-**Add a new project:**  
-→ Edit `js/data.js`, append object following the schema above. Done.
-
-**Change hero text or bio:**  
-→ Edit the `#tmpl-home` template in `index.html`.
-
-**Add a contact link:**  
-→ Edit the `#tmpl-contact` template in `index.html`.
-
-**Change color scheme:**  
-→ Edit CSS variables at `:root` in `css/styles.css`.
-
-**Add a new filter category:**  
-→ Add category string to relevant projects in `data.js` + add `<button data-filter="newcat">` in `index.html`.
-
-**Debug routing:**  
-→ All routing logic is in the `hashchange` handler inside `js/app.js`. Check the switch/case block there.
-
-**Debug particles:**  
-→ `js/particles.js` is fully self-contained. It instantiates `ParticleNetwork` on the `#particle-canvas` element. Check canvas sizing and `devicePixelRatio` handling if display issues arise on HiDPI screens.
-
-
-## Articles
-
-See README.md for the article publication flow. PDF files directly under `pdfs/` are discovered through the public GitHub API, with local fallback metadata in `js/posts.js`. Do not reintroduce removed Angular or Accounting posts. Current article routes: `#articles` and `#article/<id>`. Audio and particle modules are removed.
+Use focused branches and conventional English commit messages. The default branch is `master`. See `README.md` for publishing articles, synchronization, and terminal behavior.
