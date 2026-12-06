@@ -234,7 +234,6 @@ export const projects = [
 
 ];
 
-export const designs = [];
 
 
 export async function syncProjects() {

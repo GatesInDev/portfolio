@@ -1,26 +1,40 @@
 # Portfólio — Vitor Altmann
 
-Site estático em HTML, CSS e JavaScript, sem dependências ou etapa de build.
+Site estático em HTML, CSS e módulos JavaScript, publicado no **GitHub Pages** em [vitoraltmann.dev](https://vitoraltmann.dev). Não há backend nem etapa de build da aplicação. Node.js e jsdom são usados apenas nos testes.
 
 ## Publicar um artigo
 
-1. Adicione seu PDF diretamente à pasta `pdfs/`.
-2. Use um nome descritivo, por exemplo `gerenciamento-de-memoria.pdf`.
-3. Faça commit e push para `master`. O artigo aparece automaticamente na seção **Artigos** depois que o deploy do portfólio disponibilizar o arquivo.
+1. Adicione o PDF diretamente à pasta `pdfs/`, com um nome descritivo em inglês.
+2. Cadastre título, data, resumo, tags, caminho do PDF e metadados em `js/posts.js`, seguindo as entradas existentes. Mantenha os artigos mais recentes primeiro.
+3. Execute `npm test` e faça commit do PDF e dos metadados juntos.
+4. Publique em `master`; o GitHub Pages disponibiliza o documento e sua página na seção **Artigos**.
 
-Não é necessário editar HTML ou manter uma lista manual. O título é derivado do nome do arquivo. Os artigos com metadados completos em `js/posts.js` preservam título, data e resumo. Novos PDFs não recebem datas ou informações acadêmicas inventadas.
+O catálogo é local e versionado junto com os PDFs: a navegação não consulta a API do GitHub nem depende dos seus limites de requisição. Adicionar somente um PDF não cria mais um artigo automaticamente. Os testes verificam se todo PDF da raiz de `pdfs/` tem uma entrada e se os documentos referenciados existem. Notas complementares em subpastas não são artigos independentes.
 
-A descoberta consulta a API pública do GitHub, sem token, quando o site abre. Ela lista os PDFs diretamente dentro de `pdfs/` na branch `master`; subpastas não são incluídas. Se a API estiver indisponível ou atingir o limite de requisições, o artigo já incluído no catálogo local continua acessível e um aviso oferece acesso à pasta no GitHub. Uma nova visita ou recarga atualiza o catálogo.
+## Desenvolvimento e validação
 
-## Desenvolvimento
+Use Node.js 24.15 ou superior na série 24 LTS para os testes JavaScript:
 
-Execute `python3 -m http.server 8000` na raiz do repositório e abra `http://localhost:8000`. A hospedagem deve servir a raiz como arquivos estáticos; mantenha a integração de deploy atual.
+```sh
+npm ci
+npm test
+python -m unittest discover -s tests -v
+python -m http.server 8000
+```
 
-Rotas: `#home`, `#projects`, `#articles`, `#article/<id>` e `#contact`. Links antigos `#blog` e `#post/<id>` continuam aceitos.
+Abra `http://localhost:8000`. O servidor serve diretamente os mesmos arquivos publicados no Pages.
+
+Rotas: `#home`, `#projects`, `#project/<id>`, `#articles`, `#article/<id>` e `#contact`. Links antigos `#blog` e `#post/<id>` continuam aceitos. Rotas por hash dispensam regras de rewrite no servidor.
+
+## Hospedagem
+
+A publicação usa GitHub Pages, com a branch `master` e a raiz do repositório como fonte. `CNAME` preserva o domínio `vitoraltmann.dev`; `.nojekyll` mantém a entrega dos arquivos estáticos sem processamento Jekyll. Não há configuração ou integração de publicação do portfólio com Vercel.
+
+Referências a Vercel nos projetos apresentados descrevem a infraestrutura desses projetos, não a hospedagem deste portfólio. A sincronização de projetos continua independente da publicação de artigos.
 
 ## Fundo de código
 
-`js/kernel-background.js` desenha em Canvas um trecho real de `__schedule()`, de `kernel/sched/core.c` do Linux. O destaque de linha é uma simulação visual; o navegador não executa o kernel. A posição acompanha a aba e a rolagem. O efeito respeita redução de movimento, pausa com a aba oculta e limita a resolução em telas de alta densidade. Não usa bibliotecas ou serviços externos.
+`js/kernel-background.js` desenha em Canvas um trecho real de `__schedule()`, de `kernel/sched/core.c` do Linux. O destaque de linha é uma simulação visual; o navegador não executa o kernel. A posição acompanha a aba e a rolagem. O efeito respeita redução de movimento, pausa com a aba oculta e limita a resolução em telas de alta densidade. A versão Canvas não usa bibliotecas externas. Uma cena WebGL opcional em `js/kernel-scene.js` carrega Three.js de um CDN; o Canvas permanece como alternativa quando a cena não está disponível.
 
 A origem e o hash do blob estão em `js/kernel-source.js`. Esse trecho mantém o aviso de copyright original e sua licença GPL-2.0-only está em `LICENSES/Linux-GPL-2.0.txt`; essa atribuição refere-se ao trecho do Linux.
 
@@ -38,7 +52,7 @@ As capturas do PDV são históricas, reaproveitadas do catálogo anterior. As do
 
 ## Full Bash
 
-Terminal simulado inteiramente no navegador. Use o botão Full Bash para expandir. Diretórios: `~/portfolio/projetos`, `~/portfolio/artigos`. Cada item oferece `README.md`; os artigos incluem referências PDF e nota técnica quando disponível. `cat` e `tail` leem os textos do catálogo; PDFs são abertos com `open`, não decodificados pelo terminal.
+Terminal simulado inteiramente no navegador. Use o botão de expansão para abrir o modo Full Bash. Em telas pequenas, o terminal compacto fica abaixo do conteúdo para não cobrir a leitura. Diretórios: `~/portfolio/projetos`, `~/portfolio/artigos`. Cada item oferece `README.md`; os artigos incluem referências PDF e nota técnica quando disponível. `cat` e `tail` leem os textos do catálogo; PDFs são abertos com `open`, não decodificados pelo terminal.
 
 Exemplos:
 

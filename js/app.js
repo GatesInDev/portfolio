@@ -1,24 +1,18 @@
 import './kernel-background.js';
 import { renderReadme } from './readme.js';
 import { projects, syncProjects } from './data.js';
-import { posts, loadArticles } from './posts.js';
+import { posts } from './posts.js';
 
 const mainContent = document.getElementById('main-content');
 const navLinks = document.querySelectorAll('.nav-link');
 
-
-
-let catalogLoading = true;
 let activeFilter = 'all';
 let carouselTimer = null;
-
 
 const CATEGORY_LABEL = {
     dotnet: '.NET', infra: 'Infrastructure', java: 'Java',
     linux: 'Linux', web: 'Web', other: 'Other'
 };
-
-// ── Routing ────────────────────────────────────────────
 
 function handleRoute({ resetScroll = true } = {}) {
     if (carouselTimer) { clearInterval(carouselTimer); carouselTimer = null; }
@@ -36,7 +30,6 @@ function handleRoute({ resetScroll = true } = {}) {
 
     document.body.classList.toggle('route-home', route === 'home');
     renderView(route);
-    // Route changes start at the top without animating the previous page's scroll.
     if (resetScroll) window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
 }
 
@@ -48,20 +41,18 @@ function renderView(route) {
         return;
     }
     if (route.startsWith('article/')) {
-        renderBlogPost(route.split('/')[1]);
+        renderArticle(route.split('/')[1]);
         return;
     }
 
     switch (route) {
         case 'home':     renderHome();     break;
         case 'projects': activeFilter = 'all'; renderProjects(); break;
-        case 'articles':     renderBlog();     break;
+        case 'articles':     renderArticles();     break;
         case 'contact':  renderContact();  break;
         default:         renderHome();
     }
 }
-
-// ── Render Functions ───────────────────────────────────
 
 function renderHome() {
     const clone = document.getElementById('home-template').content.cloneNode(true);
@@ -115,8 +106,6 @@ function renderContact() {
     const clone = document.getElementById('contact-template').content.cloneNode(true);
     mainContent.appendChild(clone);
 }
-
-// ── Featured Carousel ──────────────────────────────────
 
 function buildCarousel(items, topLevel) {
     const section = document.createElement('section');
@@ -212,8 +201,6 @@ function buildCarousel(items, topLevel) {
     return section;
 }
 
-// ── Project Cards ──────────────────────────────────────
-
 function createCard(item) {
     const div = document.createElement('div');
     div.className = 'card fade-in';
@@ -246,8 +233,6 @@ function createCard(item) {
     `;
     return div;
 }
-
-// ── Detail View ────────────────────────────────────────
 
 function renderDetail(id) {
     const item = projects.find(p => p.id === id);
@@ -296,8 +281,8 @@ function renderDetail(id) {
         ` : ''}
 
         <div class="detail-links fade-in delay-3">
-            ${item.repoUrl ? `<a href="${item.repoUrl}" target="_blank" class="btn primary">View Code</a>` : ''}
-            ${item.demoUrl ? `<a href="${item.demoUrl}" target="_blank" class="btn secondary">Live Demo</a>` : ''}
+            ${item.repoUrl ? `<a href="${item.repoUrl}" target="_blank" rel="noopener noreferrer" class="btn primary">View Code</a>` : ''}
+            ${item.demoUrl ? `<a href="${item.demoUrl}" target="_blank" rel="noopener noreferrer" class="btn secondary">Live Demo</a>` : ''}
         </div>
     `;
 
@@ -307,8 +292,6 @@ function renderDetail(id) {
     mainContent.appendChild(clone);
 
 }
-
-// ── Lightbox ───────────────────────────────────────────
 
 let currentGallery = [];
 let currentIndex   = 0;
@@ -357,9 +340,7 @@ document.addEventListener('keydown', e => {
     if (e.key === 'ArrowLeft')   window.prevImage();
 });
 
-// ── Blog ───────────────────────────────────────────────
-
-function renderBlog() {
+function renderArticles() {
     const clone = document.getElementById('articles-template').content.cloneNode(true);
     const grid  = clone.querySelector('#post-grid');
 
@@ -367,17 +348,16 @@ function renderBlog() {
         grid.innerHTML = '<p class="empty-msg">Nenhum artigo publicado ainda.</p>';
     } else {
         posts.forEach((post, i) => {
-            const card = createPostCard(post);
+            const card = createArticleCard(post);
             card.style.animationDelay = `${i * 0.07}s`;
             grid.appendChild(card);
         });
     }
 
     mainContent.appendChild(clone);
-    if (window.articleCatalogNotice) mainContent.appendChild(window.articleCatalogNotice.cloneNode(true));
 }
 
-function createPostCard(post) {
+function createArticleCard(post) {
     const div  = document.createElement('div');
     div.className = 'post-card fade-in';
     const open = () => window.location.hash = `article/${post.id}`;
@@ -402,12 +382,8 @@ function createPostCard(post) {
     return div;
 }
 
-function renderBlogPost(id) {
+function renderArticle(id) {
     const post = posts.find(p => p.id === id);
-    if (!post && catalogLoading) {
-        mainContent.innerHTML = '<p class="empty-msg" role="status">Carregando artigo…</p>';
-        return;
-    }
     if (!post) {
         mainContent.innerHTML = '<p class="empty-msg">Artigo não encontrado. <a href="#articles">Ver artigos</a></p>';
         return;
@@ -464,27 +440,14 @@ function renderBlogPost(id) {
 
 }
 
-// ── Init ───────────────────────────────────────────────
-
 window.addEventListener('hashchange', () => handleRoute());
-async function initializePortfolio() {
+function initializePortfolio() {
     handleRoute();
-    syncProjects().then(() => { if (location.hash.startsWith('#project')) handleRoute({ resetScroll: false }); }).catch(() => {});
-    try { await loadArticles(); } catch {
-        const notice = document.createElement('p');
-        notice.className = 'catalog-notice';
-        notice.textContent = 'Não foi possível atualizar o catálogo. Tente recarregar a página ou consulte os PDFs no GitHub.';
-        const link = document.createElement('a');
-        link.href = 'https://github.com/GatesInDev/portfolio/tree/master/pdfs';
-        link.textContent = ' Ver artigos no GitHub';
-        notice.appendChild(link);
-        window.articleCatalogNotice = notice;
-    }
-    catalogLoading = false;
-    // Background discovery must not restart a project carousel or move the page.
-    if (/^#(articles|article\/|blog|post\/)/.test(window.location.hash)) {
-        handleRoute({ resetScroll: false });
-    }
+    syncProjects()
+        .then(() => {
+            if (location.hash.startsWith('#project')) handleRoute({ resetScroll: false });
+        })
+        .catch(() => {});
 }
 
 if (document.readyState === 'loading') {
@@ -492,7 +455,6 @@ if (document.readyState === 'loading') {
 } else {
     initializePortfolio();
 }
-// The optional GPU scene must never delay the initial content.
 import('./kernel-scene.js').catch(error => console.info('Scene unavailable:', error.message));
 
 import './terminal.js';
